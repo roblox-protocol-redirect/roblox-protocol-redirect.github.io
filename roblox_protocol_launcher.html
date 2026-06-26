@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roblox Protocol Launcher</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #5f6b7a;
+      --border: #d8dee9;
+      --accent: #006fd6;
+      --accent-hover: #0059ad;
+      --error: #a32121;
+      --ok: #166534;
+      font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10141f;
+        --panel: #171c29;
+        --text: #eef3fb;
+        --muted: #a9b4c5;
+        --border: #31394a;
+        --accent: #58a6ff;
+        --accent-hover: #79b8ff;
+        --error: #ff8b8b;
+        --ok: #87d996;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: min(100% - 32px, 680px);
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 12px 40px rgb(15 23 42 / 10%);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 10px 14px;
+      margin: 20px 0;
+    }
+
+    dt {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-family:
+        "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 22px;
+    }
+
+    button,
+    a.button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    button:hover,
+    a.button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled,
+    a.button[aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .status {
+      margin-top: 18px;
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    code {
+      overflow-wrap: anywhere;
+      font-family:
+        "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Roblox Protocol Launcher</h1>
+    <p>
+      Open this file with query parameters such as
+      <code>?placeid=8260276694&amp;jobid=60ded1d5-7a35-4440-8cd8-eb99ff3cfc7a</code>.
+    </p>
+
+    <dl>
+      <dt>Place ID</dt>
+      <dd id="place-id">Missing</dd>
+      <dt>Job ID</dt>
+      <dd id="job-id">Missing</dd>
+      <dt>Launch URL</dt>
+      <dd id="launch-url">Unavailable</dd>
+    </dl>
+
+    <div class="actions">
+      <button id="launch-button" type="button">Open Roblox</button>
+      <a id="launch-link" class="button" href="#" aria-disabled="true">Protocol Link</a>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const placeId = params.get("placeid") || params.get("placeId");
+      const jobId =
+        params.get("jobid") || params.get("jobId") || params.get("gameInstanceId");
+
+      const placeIdEl = document.querySelector("#place-id");
+      const jobIdEl = document.querySelector("#job-id");
+      const launchUrlEl = document.querySelector("#launch-url");
+      const launchButton = document.querySelector("#launch-button");
+      const launchLink = document.querySelector("#launch-link");
+      const statusEl = document.querySelector("#status");
+
+      const showError = (message) => {
+        statusEl.textContent = message;
+        statusEl.classList.add("error");
+        launchButton.disabled = true;
+        launchLink.setAttribute("aria-disabled", "true");
+        launchLink.removeAttribute("href");
+      };
+
+      placeIdEl.textContent = placeId || "Missing";
+      jobIdEl.textContent = jobId || "Missing";
+
+      if (!placeId || !/^[1-9]\d*$/.test(placeId)) {
+        showError("Add a positive numeric placeid query parameter.");
+        return;
+      }
+
+      if (!jobId) {
+        showError("Add a jobid query parameter.");
+        return;
+      }
+
+      const launchParams = new URLSearchParams({
+        gameInstanceId: jobId,
+        placeId,
+      });
+      const launchUrl = `roblox://experiences/start?${launchParams.toString()}`;
+
+      launchUrlEl.textContent = launchUrl;
+      launchLink.href = launchUrl;
+      launchLink.removeAttribute("aria-disabled");
+
+      const launch = () => {
+        statusEl.textContent = "Asking the browser to open Roblox.";
+        statusEl.classList.remove("error");
+        window.location.href = launchUrl;
+      };
+
+      launchButton.addEventListener("click", launch);
+      window.addEventListener("load", () => {
+        setTimeout(launch, 200);
+      });
+    })();
+  </script>
+</body>
+</html>
